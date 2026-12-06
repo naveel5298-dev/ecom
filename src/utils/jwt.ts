@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import {SignOptions} from 'jsonwebtoken';
 
 const JWT_EXPIRE = process.env.JWT_EXPIRE || '7d';
 const getJwtSecret = () => process.env.JWT_SECRET || 't6d_6Gf^2**145@62$$&1kH@';
@@ -12,7 +13,7 @@ export interface TokenPayload {
 export const signJwt = (payload: TokenPayload, expiresIn?: string | number) => {
     try {
         const secret = getJwtSecret();
-        return jwt.sign(payload, secret, { expiresIn: expiresIn || JWT_EXPIRE });
+        return jwt.sign(payload, secret, { expiresIn: expiresIn || JWT_EXPIRE } as SignOptions);
     } catch (err) {
         return null;
     }
