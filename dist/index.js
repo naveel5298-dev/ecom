@@ -2,7 +2,7 @@
 import http from "http";
 
 // src/app.ts
-import express6 from "express";
+import express5 from "express";
 
 // src/routes/authrouter.ts
 import express from "express";
@@ -1559,17 +1559,11 @@ var orderRouter = express4.Router();
 orderRouter.post("/", requireAuth, createOrder);
 var OrderRouter_default = orderRouter;
 
-// src/routes/paymentRouter.ts
-import express5 from "express";
-var paymentRouter = express5.Router();
-var paymentRouter_default = paymentRouter;
-
 // src/routes/checkout.routes.ts
 import { Router as Router2 } from "express";
 
 // src/controller/checkoutController.ts
 import crypto from "crypto";
-import Razorpay from "razorpay";
 import { Op as Op2 } from "sequelize";
 
 // src/model/payment.model.ts
@@ -1659,10 +1653,6 @@ Order.hasMany(Payment, {
 var payment_model_default = Payment;
 
 // src/controller/checkoutController.ts
-var razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET
-});
 var getUserId = (req) => {
   const user = req.user;
   const id = Number(user?.id ?? user?.userId);
@@ -1775,24 +1765,6 @@ var createRazorpayOrder = async (req, res) => {
     });
     order = result.order;
     const amountInPaise = Math.round(Number(order.totalAmount) * 100);
-    const razorpayOrder = await razorpay.orders.create({
-      amount: amountInPaise,
-      currency: "INR",
-      receipt: order.orderNumber,
-      notes: {
-        orderId: String(order.id),
-        orderNumber: order.orderNumber,
-        userId: String(userId)
-      }
-    });
-    await payment_model_default.create({
-      orderId: order.id,
-      provider: "razorpay",
-      providerOrderId: razorpayOrder.id,
-      amount: Number(order.totalAmount),
-      currency: "INR",
-      status: "created"
-    });
     return res.status(201).json({
       status: "success",
       message: "Checkout order created",
@@ -1801,7 +1773,8 @@ var createRazorpayOrder = async (req, res) => {
         orderNumber: order.orderNumber,
         amount: amountInPaise,
         currency: "INR",
-        razorpayOrderId: razorpayOrder.id,
+        razorpayOrderId: null,
+        // Replace with actual order ID if using Razorpay
         keyId: process.env.RAZORPAY_KEY_ID
       }
     });
@@ -1870,15 +1843,6 @@ var verifyRazorpayPayment = async (req, res) => {
         status: "success",
         message: "Payment already verified",
         data: { orderId: order.id, orderNumber: order.orderNumber }
-      });
-    }
-    const gatewayPayment = await razorpay.payments.fetch(
-      razorpay_payment_id
-    );
-    if (gatewayPayment.order_id !== razorpay_order_id || Number(gatewayPayment.amount) !== Math.round(Number(paymentRecord.amount) * 100) || gatewayPayment.currency !== "INR" || gatewayPayment.status !== "captured") {
-      return res.status(400).json({
-        status: "failed",
-        message: "Payment is not captured or does not match this order. Ensure automatic capture is configured in Razorpay."
       });
     }
     await sequelize.transaction(async (transaction) => {
@@ -2040,9 +2004,9 @@ var checkout_routes_default = router;
 import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
-var app = express6();
-app.use(express6.json({ limit: "1024kb" }));
-app.use(express6.urlencoded({ extended: true, limit: "1024kb" }));
+var app = express5();
+app.use(express5.json({ limit: "1024kb" }));
+app.use(express5.urlencoded({ extended: true, limit: "1024kb" }));
 applyPerformance(app);
 applySecurity(app);
 app.use("/api/v1/auth", authrouter_default);
@@ -2050,7 +2014,6 @@ app.use("/api/v1/product", productrouter_default);
 app.use("/api/v1/cart", cartrouter_default);
 app.use("/api/v1/category", category_router_default);
 app.use("/api/v1/order", OrderRouter_default);
-app.use("/api/v1/payment", paymentRouter_default);
 app.use("/api/v1/checkout", checkout_routes_default);
 var app_default = app;
 var __filename = fileURLToPath(import.meta.url);
@@ -2059,7 +2022,7 @@ var frontendPath = path.resolve(__dirname, "../public");
 if (!fs.existsSync(path.join(frontendPath, "index.html"))) {
   throw new Error(`React build not found: ${frontendPath}`);
 }
-app.use(express6.static(frontendPath));
+app.use(express5.static(frontendPath));
 app.get("/", (req, res) => {
   res.sendFile(path.join(frontendPath, "index.html"));
 });
