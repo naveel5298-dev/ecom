@@ -39,15 +39,15 @@ import { connectRedis } from "./config/redis";
 const PORT: any = process.env.PORT;
 //const server = http.createServer(app);
 
-(async () => {
+// (async () => {
 
-    const server = http.createServer(app);
-    await connectRedis();
+//     const server = http.createServer(app);
+//     await connectRedis();
 
-    server.listen(PORT, function () {
-        console.log(`Server started at http://localhost:${PORT}`)
-    })
-})();
+//     server.listen(PORT, function () {
+//         console.log(`Server started at http://localhost:${PORT}`)
+//     })
+// })();
 
 
 

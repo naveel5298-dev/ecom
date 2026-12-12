@@ -32,13 +32,22 @@ applySecurity(app); // application level middleware
 //     console.log(res.json({status:"success"}))
     
 // })
+
+// Health check
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Backend is running",
+  });
+});
+
 app.use("/api/v1/auth",authRouter); // router based middleware
 app.use("/api/v1/product",productRouter)
 app.use("/api/v1/cart",cartRouter)
 app.use("/api/v1/category",categoryRouter)
 app.use("/api/v1/order",orderRouter)
 // app.use("/api/v1/payment",paymentRouter)
-app.use("/api/v1/checkout",checkoutRouter)
+// app.use("/api/v1/checkout",checkoutRouter)
 
 export default app;
 
