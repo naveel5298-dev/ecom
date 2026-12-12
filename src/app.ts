@@ -62,7 +62,7 @@ if (!fs.existsSync(path.join(frontendPath, "index.html"))) {
 app.use(express.static(frontendPath));
 
 // React Router fallback (Express 5)
-app.get("/{*splat}", (req, res) => {
+app.get("/", (req, res) => {
     res.sendFile(path.join(frontendPath, "index.html"));
 });
 

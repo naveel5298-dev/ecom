@@ -2,10 +2,26 @@ import { Request, Response } from "express";
 import Razorpay from "razorpay";
 import crypto from "node:crypto";
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID!,
-  key_secret: process.env.RAZORPAY_KEY_SECRET!,
-});
+// const razorpay = new Razorpay({
+//   key_id: process.env.RAZORPAY_KEY_ID!,
+//   key_secret: process.env.RAZORPAY_KEY_SECRET!,
+// });
+
+
+const keyId = process.env.RAZORPAY_KEY_ID;
+const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+let razorpay: Razorpay | null = null;
+
+if (keyId && keySecret) {
+  razorpay = new Razorpay({
+    key_id: keyId,
+    key_secret: keySecret,
+  });
+}
+
+export default razorpay;
+
 
 // CREATE PAYMENT ORDER
 export async function createPaymentOrder(
@@ -31,11 +47,11 @@ export async function createPaymentOrder(
 
     const amountInPaise = Math.round(totalInRupees * 100);
 
-    const paymentOrder = await razorpay.orders.create({
-      amount: amountInPaise,
-      currency: "INR",
-      receipt: `user_${userId}_${Date.now()}`,
-    });
+    // const paymentOrder = await razorpay.orders.create({
+    //   amount: amountInPaise,
+    //   currency: "INR",
+    //   receipt: `user_${userId}_${Date.now()}`,
+    // });
 
     // TODO: Save paymentOrder.id and the pending order
     // reference in your MySQL database.
@@ -43,9 +59,9 @@ export async function createPaymentOrder(
     return res.status(201).json({
       status: "success",
       data: {
-        razorpayOrderId: paymentOrder.id,
-        amount: paymentOrder.amount,
-        currency: paymentOrder.currency,
+        razorpayOrderId: null, // Replace with actual order ID if using Razorpay
+        amount: amountInPaise,
+        currency: "INR",
         key: process.env.RAZORPAY_KEY_ID,
       },
     });

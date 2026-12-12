@@ -1561,105 +1561,15 @@ var OrderRouter_default = orderRouter;
 
 // src/routes/paymentRouter.ts
 import express5 from "express";
-
-// src/controller/payment.controller.ts
-import Razorpay from "razorpay";
-import crypto from "crypto";
-var razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET
-});
-async function createPaymentOrder(req, res) {
-  try {
-    const userId = req.user.id;
-    const totalInRupees = 1500;
-    if (!Number.isFinite(totalInRupees) || totalInRupees <= 0) {
-      return res.status(400).json({
-        status: "failed",
-        message: "Invalid payment amount"
-      });
-    }
-    const amountInPaise = Math.round(totalInRupees * 100);
-    const paymentOrder = await razorpay.orders.create({
-      amount: amountInPaise,
-      currency: "INR",
-      receipt: `user_${userId}_${Date.now()}`
-    });
-    return res.status(201).json({
-      status: "success",
-      data: {
-        razorpayOrderId: paymentOrder.id,
-        amount: paymentOrder.amount,
-        currency: paymentOrder.currency,
-        key: process.env.RAZORPAY_KEY_ID
-      }
-    });
-  } catch (error) {
-    console.error("Payment order creation failed:", error);
-    return res.status(500).json({
-      status: "failed",
-      message: "Could not initiate payment"
-    });
-  }
-}
-async function verifyPayment(req, res) {
-  try {
-    const {
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature
-    } = req.body;
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-      return res.status(400).json({
-        status: "failed",
-        message: "Missing payment details"
-      });
-    }
-    const expectedSignature = crypto.createHmac(
-      "sha256",
-      process.env.RAZORPAY_KEY_SECRET
-    ).update(
-      `${razorpay_order_id}|${razorpay_payment_id}`
-    ).digest();
-    const receivedSignature = Buffer.from(
-      razorpay_signature,
-      "hex"
-    );
-    const valid = receivedSignature.length === expectedSignature.length && crypto.timingSafeEqual(
-      expectedSignature,
-      receivedSignature
-    );
-    if (!valid) {
-      return res.status(400).json({
-        status: "failed",
-        message: "Invalid payment signature"
-      });
-    }
-    return res.json({
-      status: "success",
-      message: "Payment signature verified"
-    });
-  } catch (error) {
-    console.error("Payment verification failed:", error);
-    return res.status(500).json({
-      status: "failed",
-      message: "Payment verification failed"
-    });
-  }
-}
-
-// src/routes/paymentRouter.ts
 var paymentRouter = express5.Router();
-paymentRouter.post("/create-order", requireAuth, createPaymentOrder);
-paymentRouter.post("/verify-payment", requireAuth, verifyPayment);
 var paymentRouter_default = paymentRouter;
 
 // src/routes/checkout.routes.ts
 import { Router as Router2 } from "express";
 
 // src/controller/checkoutController.ts
-import crypto2 from "crypto";
-import Razorpay2 from "razorpay";
+import crypto from "crypto";
+import Razorpay from "razorpay";
 import { Op as Op2 } from "sequelize";
 
 // src/model/payment.model.ts
@@ -1749,7 +1659,7 @@ Order.hasMany(Payment, {
 var payment_model_default = Payment;
 
 // src/controller/checkoutController.ts
-var razorpay2 = new Razorpay2({
+var razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
   key_secret: process.env.RAZORPAY_KEY_SECRET
 });
@@ -1820,7 +1730,7 @@ var createPendingOrder = async (userId, body2, transaction) => {
       productSku: product.sku ?? ""
     };
   });
-  const orderNumber = `ORD-${Date.now()}-${crypto2.randomBytes(3).toString("hex").toUpperCase()}`;
+  const orderNumber = `ORD-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
   const order = await Order.create(
     {
       userId,
@@ -1865,7 +1775,7 @@ var createRazorpayOrder = async (req, res) => {
     });
     order = result.order;
     const amountInPaise = Math.round(Number(order.totalAmount) * 100);
-    const razorpayOrder = await razorpay2.orders.create({
+    const razorpayOrder = await razorpay.orders.create({
       amount: amountInPaise,
       currency: "INR",
       receipt: order.orderNumber,
@@ -1924,10 +1834,10 @@ var verifyRazorpayPayment = async (req, res) => {
     if (!secret) {
       throw new Error("Razorpay secret is not configured");
     }
-    const expectedSignature = crypto2.createHmac("sha256", secret).update(`${razorpay_order_id}|${razorpay_payment_id}`).digest("hex");
+    const expectedSignature = crypto.createHmac("sha256", secret).update(`${razorpay_order_id}|${razorpay_payment_id}`).digest("hex");
     const supplied = Buffer.from(String(razorpay_signature), "utf8");
     const expected = Buffer.from(expectedSignature, "utf8");
-    if (supplied.length !== expected.length || !crypto2.timingSafeEqual(supplied, expected)) {
+    if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
       return res.status(400).json({
         status: "failed",
         message: "Invalid payment signature"
@@ -1962,7 +1872,7 @@ var verifyRazorpayPayment = async (req, res) => {
         data: { orderId: order.id, orderNumber: order.orderNumber }
       });
     }
-    const gatewayPayment = await razorpay2.payments.fetch(
+    const gatewayPayment = await razorpay.payments.fetch(
       razorpay_payment_id
     );
     if (gatewayPayment.order_id !== razorpay_order_id || Number(gatewayPayment.amount) !== Math.round(Number(paymentRecord.amount) * 100) || gatewayPayment.currency !== "INR" || gatewayPayment.status !== "captured") {
@@ -2150,7 +2060,7 @@ if (!fs.existsSync(path.join(frontendPath, "index.html"))) {
   throw new Error(`React build not found: ${frontendPath}`);
 }
 app.use(express6.static(frontendPath));
-app.get("/{*splat}", (req, res) => {
+app.get("/", (req, res) => {
   res.sendFile(path.join(frontendPath, "index.html"));
 });
 app.listen(8e3, () => {
