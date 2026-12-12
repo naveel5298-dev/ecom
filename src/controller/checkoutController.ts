@@ -14,10 +14,10 @@ import Payment from "../model/payment.model";
 
 import { RequestWithUser } from "../middleware/authcheck";
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID!,
-  key_secret: process.env.RAZORPAY_KEY_SECRET!,
-});
+// const razorpay = new Razorpay({
+//   key_id: process.env.RAZORPAY_KEY_ID!,
+//   key_secret: process.env.RAZORPAY_KEY_SECRET!,
+// });
 
 const getUserId = (req: RequestWithUser): number => {
   // Change "id" to "userId" if that is the claim in your JWT.
@@ -184,25 +184,25 @@ export const createRazorpayOrder = async (
     // Razorpay expects the amount in paise, not rupees.
     const amountInPaise = Math.round(Number(order.totalAmount) * 100);
 
-    const razorpayOrder = await razorpay.orders.create({
-      amount: amountInPaise,
-      currency: "INR",
-      receipt: order.orderNumber,
-      notes: {
-        orderId: String(order.id),
-        orderNumber: order.orderNumber,
-        userId: String(userId),
-      },
-    });
+    // const razorpayOrder = await razorpay.orders.create({
+    //   amount: amountInPaise,
+    //   currency: "INR",
+    //   receipt: order.orderNumber,
+    //   notes: {
+    //     orderId: String(order.id),
+    //     orderNumber: order.orderNumber,
+    //     userId: String(userId),
+    //   },
+    // });
 
-    await Payment.create({
-      orderId: order.id,
-      provider: "razorpay",
-      providerOrderId: razorpayOrder.id,
-      amount: Number(order.totalAmount),
-      currency: "INR",
-      status: "created",
-    });
+    // await Payment.create({
+    //   orderId: order.id,
+    //   provider: "razorpay",
+    //   providerOrderId: razorpayOrder.id,
+    //   amount: Number(order.totalAmount),
+    //   currency: "INR",
+    //   status: "created",
+    // });
 
     return res.status(201).json({
       status: "success",
@@ -212,7 +212,7 @@ export const createRazorpayOrder = async (
         orderNumber: order.orderNumber,
         amount: amountInPaise,
         currency: "INR",
-        razorpayOrderId: razorpayOrder.id,
+        razorpayOrderId: null, // Replace with actual order ID if using Razorpay
         keyId: process.env.RAZORPAY_KEY_ID,
       },
     });
@@ -321,23 +321,23 @@ export const verifyRazorpayPayment = async (
     }
 
     // Never trust the frontend's success callback alone.
-    const gatewayPayment = await razorpay.payments.fetch(
-      razorpay_payment_id
-    );
+    // const gatewayPayment = await razorpay.payments.fetch(
+    //   razorpay_payment_id
+    // );
 
-    if (
-      gatewayPayment.order_id !== razorpay_order_id ||
-      Number(gatewayPayment.amount) !==
-        Math.round(Number(paymentRecord.amount) * 100) ||
-      gatewayPayment.currency !== "INR" ||
-      gatewayPayment.status !== "captured"
-    ) {
-      return res.status(400).json({
-        status: "failed",
-        message:
-          "Payment is not captured or does not match this order. Ensure automatic capture is configured in Razorpay.",
-      });
-    }
+    // if (
+    //   gatewayPayment.order_id !== razorpay_order_id ||
+    //   Number(gatewayPayment.amount) !==
+    //     Math.round(Number(paymentRecord.amount) * 100) ||
+    //   gatewayPayment.currency !== "INR" ||
+    //   gatewayPayment.status !== "captured"
+    // ) {
+    //   return res.status(400).json({
+    //     status: "failed",
+    //     message:
+    //       "Payment is not captured or does not match this order. Ensure automatic capture is configured in Razorpay.",
+    //   });
+    // }
 
     await sequelize.transaction(async (transaction) => {
       const lockedOrder = await Order.findByPk(order.id, {
